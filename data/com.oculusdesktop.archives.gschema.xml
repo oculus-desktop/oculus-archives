@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="com.oculusdesktop.archives">
+  <schema id="com.oculusdesktop.archives" path="/com/oculusdesktop/archives/">
+    <key name="view-mode" type="s">
+      <choices>
+        <choice value="grid"/>
+        <choice value="list"/>
+      </choices>
+      <default>'grid'</default>
+      <summary>How an archive's contents are shown</summary>
+    </key>
+  </schema>
+</schemalist>

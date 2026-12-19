@@ -1,0 +1,8 @@
+[Contractor Entry]
+Name=Other…
+Submenu=Compress To
+Icon=com.oculusdesktop.archives
+MimeType=!x-oculus/nothing
+Exec=com.oculusdesktop.archives --compress %F
+X-Oculus-Grant=true
+X-Oculus-SortOrder=5

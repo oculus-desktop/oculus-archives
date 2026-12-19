@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b08a6a"/><stop offset="1" stop-color="#8a715e"/></linearGradient>
+<linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfa982"/><stop offset="1" stop-color="#a37c5d"/></linearGradient>
+<linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset="1" stop-color="#bac3ca"/></linearGradient>
+</defs>
+<ellipse cx="32" cy="56.96" rx="27.52" ry="3.84" fill="#000" opacity="0.18"/>
+<rect x="8.5" y="20.5" width="47" height="36" rx="3" fill="url(#body)" stroke="#57392d" stroke-width="1" />
+<rect x="4.5" y="9.5" width="55" height="15" rx="3" fill="url(#lid)" stroke="#57392d" stroke-width="1" />
+<rect x="6" y="10" width="52" height="1" fill="#fff" opacity="0.35"/>
+<rect x="20.5" y="32.5" width="23" height="12" rx="1.5" fill="url(#plate)" stroke="#667885" stroke-width="1" />
+<rect x="23.5" y="35.5" width="17" height="6" rx="0.5" fill="#fafafa" stroke="#abacae" stroke-width="1" />
+<rect x="26" y="38" width="12" height="1.5" rx="0.75" fill="#7e8087"/>
+</svg>

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Archives
+GenericName=Archive Manager
+Comment=Open, extract and create archives
+Keywords=zip;tar;rar;7z;compress;extract;unzip;
+Exec=com.oculusdesktop.archives %F
+Icon=com.oculusdesktop.archives
+Terminal=false
+Type=Application
+Categories=GTK;Utility;Archiving;Compression;
+MimeType=application/zip;application/x-zip;application/x-zip-compressed;application/x-7z-compressed;application/x-7z-compressed-tar;application/x-tar;application/x-gtar;application/x-compressed-tar;application/gzip;application/x-gzip;application/x-bzip;application/x-bzip2;application/bzip2;application/x-bzip-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz;application/x-xz-compressed-tar;application/zstd;application/x-zstd-compressed-tar;application/x-lzma;application/x-lzma-compressed-tar;application/x-lzip;application/x-lzip-compressed-tar;application/x-lz4;application/x-lz4-compressed-tar;application/x-lzop;application/x-tzo;application/x-compress;application/x-tarz;application/x-brotli;application/x-brotli-compressed-tar;application/vnd.rar;application/x-rar;application/x-rar-compressed;application/x-cpio;application/x-ar;application/x-archive;application/x-deb;application/vnd.debian.binary-package;application/x-rpm;application/x-source-rpm;application/x-cd-image;application/x-iso9660-image;application/vnd.ms-cab-compressed;application/x-cabinet;application/x-lha;application/x-lhz;application/x-xar;application/x-arj;application/x-ace;application/x-alz;application/x-zoo;application/x-stuffit;application/x-ms-wim;application/x-apple-diskimage;application/x-java-archive;application/x-ear;application/x-war;application/vnd.android.package-archive;application/x-bzip-brotli-tar;
+StartupNotify=true

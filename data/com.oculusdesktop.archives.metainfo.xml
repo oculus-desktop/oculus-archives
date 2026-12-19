@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.oculusdesktop.archives</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Archives</name>
+  <summary>Open, extract and create archives</summary>
+  <description>
+    <p>
+      Look inside zip, tar, 7z, rar and other archives, take out what you need, add files, and compress files into new
+      archives. In Files, right-click to extract an archive or to compress what you have selected.
+    </p>
+    <p>Archives can only see the files and folders you give it.</p>
+  </description>
+  <launchable type="desktop-id">com.oculusdesktop.archives.desktop</launchable>
+  <developer id="com.oculusdesktop">
+    <name>Oculus Desktop</name>
+  </developer>
+  <url type="homepage">https://github.com/oculus-desktop/oculus-archives</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="27.0" date="2026-12-19">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

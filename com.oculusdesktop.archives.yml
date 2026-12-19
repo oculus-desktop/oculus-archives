@@ -1,0 +1,34 @@
+app-id: com.oculusdesktop.archives
+runtime: com.oculusdesktop.Platform
+runtime-version: '27.0'
+sdk: com.oculusdesktop.Sdk
+command: com.oculusdesktop.archives
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # No filesystem access: files come through the document portal, from the choosers or from Contractor
+  # No network
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib64/pkgconfig
+  - /share/gir-1.0
+  - /share/vala
+  - '*.a'
+
+modules:
+  # Fedora's 7zip, unar, brotli and lzop go in before this: oculus-desktop/flatpak-remote lists them
+  # (apps/rpm-bundles/com.oculusdesktop.archives.*) and its build adds them to the manifest.
+  - name: archives
+    buildsystem: meson
+    run-tests: false
+    sources:
+      - type: dir
+        path: .
+        skip:
+          - .flatpak-builder
+          - build-flatpak
