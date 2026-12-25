@@ -1,0 +1,15 @@
+# This is a Flatpak app, with no spec to take its build dependencies from
+pkgconfig(glib-2.0)
+pkgconfig(gio-unix-2.0)
+pkgconfig(libarchive)
+pkgconfig(json-glib-1.0)
+pkgconfig(gtk4)
+pkgconfig(granite-9)
+desktop-file-utils
+# The programs the Flatpak bundles or finds in its runtime, and those the tests make foreign archives with
+7zip
+brotli
+lzop
+ncompress
+unar
+zip

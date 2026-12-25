@@ -1,12 +1,17 @@
-executable(
-    app_id,
-    'main.vala',
+app_sources = files(
     'Application.vala',
     'CompressDialog.vala',
     'JobRunner.vala',
     'MainWindow.vala',
     'MimeTypes.vala',
-    'Portals.vala',
-    dependencies: [core_dep, dependency('gtk4', version: '>= 4.14'), dependency('granite-9')],
+    'Portals.vala'
+)
+app_deps = [core_dep, dependency('gtk4', version: '>= 4.14'), dependency('granite-9')]
+
+executable(
+    app_id,
+    'main.vala',
+    app_sources,
+    dependencies: app_deps,
     install: true
 )

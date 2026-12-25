@@ -37,6 +37,31 @@ subdir('tests')
 if get_option('app')
     subdir('data')
     subdir('src')
+
+    # Here, once the program's sources are known
+    app_test = executable(
+        'app-test',
+        files('tests' / 'AppTest.vala'), app_sources,
+        dependencies: app_deps,
+        build_by_default: false
+    )
+    test_schema = custom_target(
+        'test-schema',
+        input: 'data' / app_id + '.gschema.xml',
+        output: 'gschemas.compiled',
+        command: [
+            find_program('glib-compile-schemas'), '--strict', '--targetdir=@OUTDIR@',
+            meson.project_source_root() / 'data'
+        ]
+    )
+    test(
+        'app',
+        app_test,
+        env: ['GSETTINGS_BACKEND=memory', 'GSETTINGS_SCHEMA_DIR=' + meson.project_build_root()],
+        depends: test_schema,
+        protocol: 'tap',
+        timeout: 120
+    )
     subdir('po')
 
     gnome.post_install(
