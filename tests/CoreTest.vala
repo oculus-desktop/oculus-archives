@@ -312,6 +312,29 @@ private void unar () {
     }
 }
 
+/* unar exits with 1 when it fails, which for 7z is only a warning */
+private void unar_failure () {
+    try {
+        var work = temporary ();
+        var destination = temporary ();
+        foreach (unowned var name in new string[] { "text.sit", "text.rar" }) {
+            put (work.get_child (name), "just some words\n");
+            try {
+                new ArchiveFile (work.get_child (name)).extract (destination, null, new Operation ());
+                Test.message ("%s was extracted", name);
+                Test.fail ();
+            } catch (ArchiveError e) {
+                Test.message ("%s: %s", name, e.message);
+            }
+        }
+
+        // Nothing is left behind
+        assert_null (destination.enumerate_children ("standard::name", FileQueryInfoFlags.NONE).next_file ());
+    } catch (Error e) {
+        error (e.message);
+    }
+}
+
 /* A read-only folder in an archive must still extract, into something its owner can change */
 private void read_only () {
     try {
@@ -376,6 +399,7 @@ int main (string[] args) {
     Test.add_func ("/cancelled", cancelled);
     Test.add_func ("/foreign", foreign);
     Test.add_func ("/unar", unar);
+    Test.add_func ("/unar-failure", unar_failure);
     Test.add_func ("/not-an-archive", not_an_archive);
     return Test.run ();
 }

@@ -12,7 +12,7 @@ public class Archives.SevenZipBackend : Object, Backend {
 
     /* Runs it, handing each line of output (split at \r and \b too, as the progress display uses) to @line */
     internal static void run (string[] argv, string? input, string? cwd, Operation operation,
-                              owned LineFunc line) throws Error {
+                              owned LineFunc line, int highest_success = 1) throws Error {
         var launcher = new SubprocessLauncher (
             SubprocessFlags.STDIN_PIPE | SubprocessFlags.STDOUT_PIPE | SubprocessFlags.STDERR_MERGE
         );
@@ -67,8 +67,8 @@ public class Archives.SevenZipBackend : Object, Backend {
 
         operation.check_cancelled ();
 
-        // 1 is "finished with warnings"
-        if (!process.get_if_exited () || process.get_exit_status () > 1) {
+        // To 7z, 1 is "finished with warnings"
+        if (!process.get_if_exited () || process.get_exit_status () > highest_success) {
             var text = everything.str;
             if ("Wrong password" in text || "Enter password" in text || "encrypted archive" in text) {
                 throw new ArchiveError.PASSWORD (_("A password is needed"));
@@ -165,14 +165,21 @@ public class Archives.UnarBackend : Object, Backend {
         throws Error {
         if (operation.password == null) {
             var text = new StringBuilder ();
+            // unar exits with 1 when it fails. lsar does too, but what it did list is still worth showing
+            var highest_success = argv[0] == "unar" ? 0 : 1;
             try {
                 SevenZipBackend.run (argv, null, null, operation, (l) => {
                     text.append (l).append_c ('\n');
                     line (l);
-                });
+                }, highest_success);
             } catch (ArchiveError e) {
                 if ("requires a password" in text.str) {
                     throw new ArchiveError.PASSWORD (_("A password is needed"));
+                }
+
+                if (e is ArchiveError.FAILED) {
+                    // unar's last line only names the folder being extracted to
+                    throw new ArchiveError.UNSUPPORTED (_("The archive is damaged or not supported"));
                 }
 
                 throw e;

@@ -224,7 +224,6 @@ private void a_password_is_asked_for_until_right () {
     assert_false (untouched.get_child ("Sample").query_exists ());
 }
 
-/* A damaged archive is not used here: unar's failure is taken for success, so no report would come */
 private void a_job_that_fails_says_why () {
     var done = false;
     var succeeded = true;
@@ -237,6 +236,26 @@ private void a_job_that_fails_says_why () {
     });
     wait_for (() => dialog_saying ("This could not be finished") != null, "a report");
     assert_true (has_label (dialog_saying ("This could not be finished"), "No space left"));
+    press ("This could not be finished", "Close");
+    wait_for (() => done, "the job to end");
+    assert_false (succeeded);
+}
+
+private void a_damaged_archive_is_not_extracted () {
+    var damaged = temporary ().get_child ("damaged.rar");
+    try {
+        damaged.replace_contents ("just some words\n".data, null, false, FileCreateFlags.NONE, null);
+    } catch (Error e) {
+        error (e.message);
+    }
+
+    var done = false;
+    var succeeded = true;
+    new JobRunner (application, null).extract.begin (damaged, temporary (), null, null, (obj, res) => {
+        succeeded = ((JobRunner) obj).extract.end (res);
+        done = true;
+    });
+    wait_for (() => dialog_saying ("This could not be finished") != null, "a report");
     press ("This could not be finished", "Close");
     wait_for (() => done, "the job to end");
     assert_false (succeeded);
@@ -407,6 +426,7 @@ public static int main (string[] args) {
     Test.add_func ("/app/extract-clashes", extracting_asks_about_what_is_there);
     Test.add_func ("/app/password", a_password_is_asked_for_until_right);
     Test.add_func ("/app/failure", a_job_that_fails_says_why);
+    Test.add_func ("/app/extract-damaged", a_damaged_archive_is_not_extracted);
     Test.add_func ("/app/browse", a_window_browses_folders);
     Test.add_func ("/app/drop", files_dropped_on_a_window_are_added);
     Test.add_func ("/app/open-damaged", an_archive_that_cannot_be_read_says_so);
