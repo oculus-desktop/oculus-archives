@@ -352,17 +352,17 @@ private void read_only () {
         var destination = temporary ();
         new ArchiveFile (archive).extract (destination, null, new Operation ());
         var extracted = destination.get_child ("locked");
-        assert (Posix.access (extracted.get_path (), Posix.W_OK) == 0);
-        assert (Posix.access (extracted.get_child ("a.txt").get_path (), Posix.W_OK) == 0);
+        assert_cmpint (Posix.access (extracted.get_path (), Posix.W_OK), CompareOperator.EQ, 0);
+        assert_cmpint (Posix.access (extracted.get_child ("a.txt").get_path (), Posix.W_OK), CompareOperator.EQ, 0);
     } catch (Error e) {
         Test.fail_printf ("%s", e.message);
     }
 }
 
 private void document_paths () {
-    assert (Paths.document_id ("/run/flatpak/doc/aB1_-/t") == "aB1_-");
-    assert (Paths.document_id (Environment.get_user_runtime_dir () + "/doc/x/a/b") == "x");
-    assert (Paths.document_id ("/home/me/doc/x") == null);
+    assert_cmpstr (Paths.document_id ("/run/flatpak/doc/aB1_-/t"), CompareOperator.EQ, "aB1_-");
+    assert_cmpstr (Paths.document_id (Environment.get_user_runtime_dir () + "/doc/x/a/b"), CompareOperator.EQ, "x");
+    assert_null (Paths.document_id ("/home/me/doc/x"));
 }
 
 private void not_an_archive () {
