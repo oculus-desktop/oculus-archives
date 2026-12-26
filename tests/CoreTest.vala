@@ -6,12 +6,35 @@
 
 using Archives;
 
-private File temporary () {
+/* Each case's own folder, holding every folder it makes, and removed afterwards */
+private string scratch;
+
+private void scratch_up () {
     try {
-        return File.new_for_path (DirUtils.make_tmp ("archives-test-XXXXXX"));
+        scratch = DirUtils.make_tmp ("archives-test-XXXXXX");
     } catch (FileError e) {
         error (e.message);
     }
+}
+
+private void scratch_down () {
+    // GLib also calls this for a case it frees without having run it (-p, a subprocess)
+    if (scratch == null) {
+        return;
+    }
+
+    try {
+        new Subprocess (SubprocessFlags.NONE, "rm", "-rf", scratch).wait_check ();
+    } catch (Error e) {
+        error (e.message);
+    }
+    scratch = null;
+}
+
+private File temporary () {
+    var path = DirUtils.mkdtemp (Path.build_filename (scratch, "XXXXXX"));
+    assert_nonnull (path);
+    return File.new_for_path (path);
 }
 
 private void put (File file, string text) throws Error {
@@ -389,17 +412,18 @@ int main (string[] args) {
     // As in a session: libarchive converts file names to and from the locale's encoding
     Intl.setlocale (LocaleCategory.ALL, "C.UTF-8");
     Test.init (ref args);
-    Test.add_func ("/round-trips", round_trips);
-    Test.add_func ("/read-only", read_only);
     Test.add_func ("/document-paths", document_paths);
-    Test.add_func ("/encrypted", encrypted);
-    Test.add_func ("/add", adding);
-    Test.add_func ("/selection-and-conflicts", selection_and_conflicts);
-    Test.add_func ("/hostile", hostile);
-    Test.add_func ("/cancelled", cancelled);
-    Test.add_func ("/foreign", foreign);
-    Test.add_func ("/unar", unar);
-    Test.add_func ("/unar-failure", unar_failure);
-    Test.add_func ("/not-an-archive", not_an_archive);
+    unowned var root = TestSuite.get_root ();
+    root.add (new TestCase ("round-trips", scratch_up, round_trips, scratch_down));
+    root.add (new TestCase ("read-only", scratch_up, read_only, scratch_down));
+    root.add (new TestCase ("encrypted", scratch_up, encrypted, scratch_down));
+    root.add (new TestCase ("add", scratch_up, adding, scratch_down));
+    root.add (new TestCase ("selection-and-conflicts", scratch_up, selection_and_conflicts, scratch_down));
+    root.add (new TestCase ("hostile", scratch_up, hostile, scratch_down));
+    root.add (new TestCase ("cancelled", scratch_up, cancelled, scratch_down));
+    root.add (new TestCase ("foreign", scratch_up, foreign, scratch_down));
+    root.add (new TestCase ("unar", scratch_up, unar, scratch_down));
+    root.add (new TestCase ("unar-failure", scratch_up, unar_failure, scratch_down));
+    root.add (new TestCase ("not-an-archive", scratch_up, not_an_archive, scratch_down));
     return Test.run ();
 }

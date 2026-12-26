@@ -32,12 +32,54 @@ private void wait_for (Condition condition, string what) {
     }
 }
 
-private File temporary () {
+/* Each case's own folder, holding every folder it makes, and removed afterwards */
+private string scratch;
+
+private void scratch_up () {
     try {
-        return File.new_for_path (DirUtils.make_tmp ("archives-test-XXXXXX"));
+        scratch = DirUtils.make_tmp ("archives-test-XXXXXX");
     } catch (FileError e) {
         error (e.message);
     }
+}
+
+private void scratch_down () {
+    // GLib also calls this for a case it frees without having run it (-p, a subprocess)
+    if (scratch == null) {
+        return;
+    }
+
+    try {
+        new Subprocess (SubprocessFlags.NONE, "rm", "-rf", scratch).wait_check ();
+    } catch (Error e) {
+        error (e.message);
+    }
+    scratch = null;
+}
+
+private File temporary () {
+    var path = DirUtils.mkdtemp (Path.build_filename (scratch, "XXXXXX"));
+    assert_nonnull (path);
+    return File.new_for_path (path);
+}
+
+/* A window of the case's own, closed again afterwards */
+private MainWindow window;
+
+private void window_up () {
+    scratch_up ();
+    window = new MainWindow (application);
+}
+
+private void window_down () {
+    // GLib also calls this for a case it frees without having run it (-p, a subprocess)
+    if (window == null) {
+        return;
+    }
+
+    window.destroy ();
+    window = null;
+    scratch_down ();
 }
 
 private void put (File file, string text) {
@@ -261,11 +303,9 @@ private void a_damaged_archive_is_not_extracted () {
     assert_false (succeeded);
 }
 
-private MainWindow open_window (File file) {
-    var window = new MainWindow (application);
+private void open_in_window (File file) {
     window.open_archive (file);
     wait_for (() => names (window) != "", "the archive to be listed");
-    return window;
 }
 
 private Gtk.MultiSelection selection_of (MainWindow window) {
@@ -288,7 +328,7 @@ private bool enabled (MainWindow window, string action) {
 }
 
 private void a_window_browses_folders () {
-    var window = open_window (make_archive ("tar.gz"));
+    open_in_window (make_archive ("tar.gz"));
     assert_cmpstr (window.title, CompareOperator.EQ, "out.tar.gz");
     assert_cmpstr (names (window), CompareOperator.EQ, "Sample");
     assert_false (enabled (window, "back"));
@@ -330,12 +370,10 @@ private void a_window_browses_folders () {
     var settings = new Settings ("com.oculusdesktop.archives");
     assert_cmpstr (settings.get_string ("view-mode"), CompareOperator.EQ, "list");
     settings.reset ("view-mode");
-    window.destroy ();
 }
 
 private void files_dropped_on_a_window_are_added () {
     var archive = make_archive ("zip");
-    var window = new MainWindow (application);
     window.present ();
 
     Gtk.DropTarget? drop = null;
@@ -365,19 +403,16 @@ private void files_dropped_on_a_window_are_added () {
     var destination = temporary ();
     assert_true (extract (archive, destination));
     assert_cmpstr (contents (destination.get_child ("extra.txt")), CompareOperator.EQ, "more\n");
-    window.destroy ();
 }
 
 private void an_archive_that_cannot_be_read_says_so () {
     var archive = temporary ().get_child ("broken.zip");
     put (archive, "this is not an archive");
-    var window = new MainWindow (application);
     window.open_archive (archive);
     wait_for (() => dialog_saying ("Could not open “broken.zip”") != null, "the error");
     dialog_saying ("Could not open “broken.zip”").response (Gtk.ResponseType.CANCEL);
     assert_cmpstr (window.title, CompareOperator.EQ, "Archives");
     assert_false (enabled (window, "extract"));
-    window.destroy ();
 }
 
 private void the_compress_dialog_gives_the_choice () {
@@ -406,9 +441,39 @@ private void the_compress_dialog_gives_the_choice () {
     assert_cmpstr (choice.password, CompareOperator.EQ, "sesame");
 }
 
+// Never released: it is stopped once the cases have run
+private static TestDBus bus_daemon;
+
 public static int main (string[] args) {
-    Environment.set_variable ("XDG_CACHE_HOME", temporary ().get_path (), true);
+    if (Environment.find_program_in_path ("dbus-daemon") == null) {
+        return 77;
+    }
+
+    string cache;
+    try {
+        cache = DirUtils.make_tmp ("archives-cache-XXXXXX");
+    } catch (FileError e) {
+        error (e.message);
+    }
+    Environment.set_variable ("XDG_CACHE_HOME", cache, true);
+
+    // A bus of the test's own, which the application registers on. Starting it forgets the display.
+    string[] names = { "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR" };
+    string?[] values = {};
+    foreach (unowned var name in names) {
+        values += Environment.get_variable (name);
+    }
+    bus_daemon = new TestDBus (TestDBusFlags.NONE);
+    bus_daemon.up ();
+    for (var i = 0; i < names.length; i++) {
+        if (values[i] != null) {
+            Environment.set_variable (names[i], values[i], true);
+        }
+    }
+    Environment.set_variable ("DBUS_SYSTEM_BUS_ADDRESS", bus_daemon.get_bus_address (), true);
+
     if (!Gtk.init_check ()) {
+        bus_daemon.stop ();
         return 77;
     }
 
@@ -423,14 +488,25 @@ public static int main (string[] args) {
     }
 
     Test.add_func ("/app/command-line", command_line_says_what_to_do);
-    Test.add_func ("/app/extract-clashes", extracting_asks_about_what_is_there);
-    Test.add_func ("/app/password", a_password_is_asked_for_until_right);
     Test.add_func ("/app/failure", a_job_that_fails_says_why);
-    Test.add_func ("/app/extract-damaged", a_damaged_archive_is_not_extracted);
-    Test.add_func ("/app/browse", a_window_browses_folders);
-    Test.add_func ("/app/drop", files_dropped_on_a_window_are_added);
-    Test.add_func ("/app/open-damaged", an_archive_that_cannot_be_read_says_so);
+    var files = new TestSuite ("app");
+    files.add (new TestCase ("extract-clashes", scratch_up, extracting_asks_about_what_is_there, scratch_down));
+    files.add (new TestCase ("password", scratch_up, a_password_is_asked_for_until_right, scratch_down));
+    files.add (new TestCase ("extract-damaged", scratch_up, a_damaged_archive_is_not_extracted, scratch_down));
+    TestSuite.get_root ().add_suite ((owned) files);
+    var windows = new TestSuite ("app");
+    windows.add (new TestCase ("browse", window_up, a_window_browses_folders, window_down));
+    windows.add (new TestCase ("drop", window_up, files_dropped_on_a_window_are_added, window_down));
+    windows.add (new TestCase ("open-damaged", window_up, an_archive_that_cannot_be_read_says_so, window_down));
+    TestSuite.get_root ().add_suite ((owned) windows);
     Test.add_func ("/app/compress-dialog", the_compress_dialog_gives_the_choice);
 
-    return Test.run ();
+    var status = Test.run ();
+    bus_daemon.stop ();
+    try {
+        new Subprocess (SubprocessFlags.NONE, "rm", "-rf", cache).wait_check ();
+    } catch (Error e) {
+        error (e.message);
+    }
+    return status;
 }
