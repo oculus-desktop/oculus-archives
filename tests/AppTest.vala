@@ -308,16 +308,26 @@ private void open_in_window (File file) {
     wait_for (() => names (window) != "", "the archive to be listed");
 }
 
-private Gtk.MultiSelection selection_of (MainWindow window) {
-    return (Gtk.MultiSelection) ((Gtk.ColumnView) all (window, typeof (Gtk.ColumnView))[0]).model;
+private Marble.FileList list_of (MainWindow window) {
+    return (Marble.FileList) all (window, typeof (Marble.FileList))[0];
+}
+
+/* The selection of the view that is shown */
+private Gtk.SelectionModel selection_of (MainWindow window) {
+    if (new Settings ("com.oculusdesktop.archives").get_string ("view-mode") == "grid") {
+        return ((Marble.FileGrid) all (window, typeof (Marble.FileGrid))[0]).model;
+    }
+
+    return list_of (window).model;
 }
 
 /* The names listed, in order */
 private string names (MainWindow window) {
     string[] found = {};
-    var model = selection_of (window);
+    var model = list_of (window).model;
     for (uint i = 0; i < model.get_n_items (); i++) {
-        found += ((Item) model.get_item (i)).name;
+        var row = (Gtk.TreeListRow) model.get_item (i);
+        found += ((FileEntry) row.item).item.name;
     }
 
     return string.joinv (" ", found);
@@ -366,9 +376,13 @@ private void a_window_browses_folders () {
     search.text = "";
     wait_for (() => names (window) == "Sample", "the folder again");
 
+    /* The selection goes along to the other view */
+    selection_of (window).select_item (0, true);
     ((ActionGroup) window).activate_action ("view-mode", "list");
     var settings = new Settings ("com.oculusdesktop.archives");
     assert_cmpstr (settings.get_string ("view-mode"), CompareOperator.EQ, "list");
+    assert_true (selection_of (window).is_selected (0));
+    assert_true (enabled (window, "open-item"));
     settings.reset ("view-mode");
 }
 

@@ -8,6 +8,7 @@ src/core/Terminal.vala
 src/core/Types.vala
 src/core/Writer.vala
 src/JobRunner.vala
+src/LocationBar.vala
 src/main.vala
 src/MainWindow.vala
 src/MimeTypes.vala
