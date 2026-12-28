@@ -5,6 +5,7 @@ pkgconfig(libarchive)
 pkgconfig(json-glib-1.0)
 pkgconfig(gtk4)
 pkgconfig(granite-9)
+pkgconfig(marble-9)
 desktop-file-utils
 # The programs the Flatpak bundles or finds in its runtime, and those the tests make foreign archives with
 7zip
